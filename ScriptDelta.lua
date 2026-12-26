@@ -1,12 +1,3 @@
---[[
-    ╔══════════════════════════════════════════════════════════╗
-    ║              VexZaysScripts v1.0                         ║
-    ║              Made for Delta Executor                     ║
-    ║              ESP / GUI / Utility Script                  ║
-    ╚══════════════════════════════════════════════════════════╝
-]]
-
--- Services
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local RunService = game:GetService("RunService")
@@ -14,12 +5,10 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local CoreGui = game:GetService("CoreGui")
 local Lighting = game:GetService("Lighting")
-local StarterGui = game:GetService("StarterGui")
 
 local LocalPlayer = Players.LocalPlayer
 local Camera = Workspace.CurrentCamera
 
--- ==================== CONFIG ====================
 local Config = {
     ESP = {
         Enabled = true,
@@ -30,20 +19,25 @@ local Config = {
         Tracers = true,
         TeamCheck = false,
         MaxDistance = 2000,
+        BoxColor = Color3.fromRGB(255, 60, 60),
+        TracerColor = Color3.fromRGB(255, 255, 255),
     },
     Aimbot = {
         Enabled = false,
+        Silent = false,
         TeamCheck = true,
-        FOV = 120,
-        Smoothness = 0.15,
+        FOV = 150,
+        Smoothness = 0.2,
+        Key = Enum.KeyCode.E,
+        WallCheck = false,
     },
     Misc = {
         Fullbright = false,
         NoFog = false,
+        FOV = 70,
     }
 }
 
--- ==================== UTILS ====================
 local function Create(class, props)
     local obj = Instance.new(class)
     for k, v in pairs(props or {}) do
@@ -56,20 +50,15 @@ local function Round(n)
     return math.floor(n + 0.5)
 end
 
-local function GetDistance(a, b)
-    return (a - b).Magnitude
-end
-
--- ==================== CLEANUP ====================
 local function Cleanup()
     if CoreGui:FindFirstChild("VexZaysScripts") then
         CoreGui.VexZaysScripts:Destroy()
     end
-    if game.Players.LocalPlayer.PlayerGui:FindFirstChild("VexZaysScripts") then
-        game.Players.LocalPlayer.PlayerGui.VexZaysScripts:Destroy()
+    if LocalPlayer.PlayerGui:FindFirstChild("VexZaysScripts") then
+        LocalPlayer.PlayerGui.VexZaysScripts:Destroy()
     end
     for _, v in pairs(Workspace:GetDescendants()) do
-        if v.Name == "VexESP" then
+        if v.Name == "VexESP" or v.Name == "VexTracer" then
             v:Destroy()
         end
     end
@@ -77,38 +66,28 @@ end
 
 pcall(Cleanup)
 
--- ==================== GUI ====================
 local ScreenGui = Create("ScreenGui", {
     Name = "VexZaysScripts",
     Parent = CoreGui,
     ResetOnSpawn = false,
     ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+    IgnoreGuiInset = true,
 })
 
--- Main Frame
 local MainFrame = Create("Frame", {
     Name = "MainFrame",
     Parent = ScreenGui,
-    Size = UDim2.new(0, 520, 0, 400),
-    Position = UDim2.new(0.5, -260, 0.5, -200),
+    Size = UDim2.new(0, 540, 0, 420),
+    Position = UDim2.new(0.5, -270, 0.5, -210),
     BackgroundColor3 = Color3.fromRGB(18, 18, 22),
     BorderSizePixel = 0,
     ClipsDescendants = true,
-})
-MainFrame.AnchorPoint = Vector2.new(0, 0)
-
-local MainCorner = Create("UICorner", {
-    CornerRadius = UDim.new(0, 10),
-    Parent = MainFrame,
+    Active = true,
 })
 
-local MainStroke = Create("UIStroke", {
-    Color = Color3.fromRGB(90, 60, 200),
-    Thickness = 1.5,
-    Parent = MainFrame,
-})
+Create("UICorner", { CornerRadius = UDim.new(0, 10), Parent = MainFrame })
+Create("UIStroke", { Color = Color3.fromRGB(90, 60, 200), Thickness = 1.5, Parent = MainFrame })
 
--- Top bar
 local TopBar = Create("Frame", {
     Name = "TopBar",
     Parent = MainFrame,
@@ -117,7 +96,7 @@ local TopBar = Create("Frame", {
     BorderSizePixel = 0,
 })
 
-local Title = Create("TextLabel", {
+Create("TextLabel", {
     Parent = TopBar,
     Size = UDim2.new(1, -80, 1, 0),
     Position = UDim2.new(0, 12, 0, 0),
@@ -155,7 +134,6 @@ local CloseBtn = Create("TextButton", {
 })
 Create("UICorner", { CornerRadius = UDim.new(0, 6), Parent = CloseBtn })
 
--- Sidebar (tabs)
 local Sidebar = Create("Frame", {
     Name = "Sidebar",
     Parent = MainFrame,
@@ -165,19 +143,18 @@ local Sidebar = Create("Frame", {
     BorderSizePixel = 0,
 })
 
-local TabList = Create("UIListLayout", {
+Create("UIListLayout", {
     Parent = Sidebar,
     Padding = UDim.new(0, 6),
     SortOrder = Enum.SortOrder.LayoutOrder,
     HorizontalAlignment = Enum.HorizontalAlignment.Center,
 })
 
-local SidebarPadding = Create("UIPadding", {
+Create("UIPadding", {
     Parent = Sidebar,
     PaddingTop = UDim.new(0, 10),
 })
 
--- Content area
 local ContentArea = Create("Frame", {
     Name = "ContentArea",
     Parent = MainFrame,
@@ -188,12 +165,9 @@ local ContentArea = Create("Frame", {
     ClipsDescendants = true,
 })
 
--- ==================== TAB SYSTEM ====================
 local Tabs = {}
-local CurrentTab = nil
-local TabButtons = {}
 
-local function CreateTab(name, icon)
+local function CreateTab(name)
     local button = Create("TextButton", {
         Parent = Sidebar,
         Size = UDim2.new(1, -20, 0, 34),
@@ -216,6 +190,7 @@ local function CreateTab(name, icon)
         ScrollBarImageColor3 = Color3.fromRGB(90, 60, 200),
         CanvasSize = UDim2.new(0, 0, 0, 0),
         Visible = false,
+        AutomaticCanvasSize = Enum.AutomaticSize.Y,
     })
 
     Create("UIListLayout", {
@@ -233,7 +208,6 @@ local function CreateTab(name, icon)
 
     local tab = { Name = name, Button = button, Frame = frame }
     Tabs[name] = tab
-    table.insert(TabButtons, button)
 
     button.MouseButton1Click:Connect(function()
         for _, t in pairs(Tabs) do
@@ -244,13 +218,11 @@ local function CreateTab(name, icon)
         frame.Visible = true
         button.BackgroundColor3 = Color3.fromRGB(90, 60, 200)
         button.TextColor3 = Color3.fromRGB(255, 255, 255)
-        CurrentTab = name
     end)
 
     return tab
 end
 
--- ==================== COMPONENTS ====================
 local function AddToggle(parent, text, default, callback)
     local state = default or false
     local container = Create("Frame", {
@@ -261,7 +233,7 @@ local function AddToggle(parent, text, default, callback)
     })
     Create("UICorner", { CornerRadius = UDim.new(0, 6), Parent = container })
 
-    local label = Create("TextLabel", {
+    Create("TextLabel", {
         Parent = container,
         Size = UDim2.new(1, -60, 1, 0),
         Position = UDim2.new(0, 12, 0, 0),
@@ -305,7 +277,7 @@ local function AddToggle(parent, text, default, callback)
 
     switch.MouseButton1Click:Connect(function() set(not state) end)
     if callback then callback(state) end
-    return { Container = container, Set = set }
+    return container
 end
 
 local function AddSlider(parent, text, min, max, default, callback)
@@ -318,7 +290,7 @@ local function AddSlider(parent, text, min, max, default, callback)
     })
     Create("UICorner", { CornerRadius = UDim.new(0, 6), Parent = container })
 
-    local label = Create("TextLabel", {
+    Create("TextLabel", {
         Parent = container,
         Size = UDim2.new(1, -80, 0, 20),
         Position = UDim2.new(0, 12, 0, 4),
@@ -389,7 +361,7 @@ local function AddSlider(parent, text, min, max, default, callback)
     end)
 
     if callback then callback(value) end
-    return { Container = container, Set = function(v) value = v end }
+    return container
 end
 
 local function AddButton(parent, text, callback)
@@ -423,7 +395,7 @@ local function AddButton(parent, text, callback)
 end
 
 local function AddLabel(parent, text)
-    local label = Create("TextLabel", {
+    return Create("TextLabel", {
         Parent = parent,
         Size = UDim2.new(1, 0, 0, 24),
         BackgroundTransparency = 1,
@@ -433,16 +405,13 @@ local function AddLabel(parent, text)
         TextSize = 12,
         TextXAlignment = Enum.TextXAlignment.Left,
     })
-    return label
 end
 
--- ==================== CREATE TABS ====================
-local EspTab = CreateTab("ESP", "")
-local AimTab = CreateTab("Aimbot", "")
-local MiscTab = CreateTab("Misc", "")
-local SettingsTab = CreateTab("Settings", "")
+local EspTab = CreateTab("ESP")
+local AimTab = CreateTab("Aimbot")
+local MiscTab = CreateTab("Misc")
+local SettingsTab = CreateTab("Settings")
 
--- ==================== ESP TAB ====================
 AddLabel(EspTab.Frame, "ESP Settings")
 
 AddToggle(EspTab.Frame, "Enable ESP", true, function(v)
@@ -479,32 +448,40 @@ end)
 
 AddButton(EspTab.Frame, "Reset ESP", function()
     for _, v in pairs(Workspace:GetDescendants()) do
-        if v.Name == "VexESP" then
+        if v.Name == "VexESP" or v.Name == "VexTracer" then
             v:Destroy()
         end
     end
 end)
 
--- ==================== AIMBOT TAB ====================
 AddLabel(AimTab.Frame, "Aimbot Settings")
 
 AddToggle(AimTab.Frame, "Enable Aimbot", false, function(v)
     Config.Aimbot.Enabled = v
 end)
 
+AddToggle(AimTab.Frame, "Silent Aim", false, function(v)
+    Config.Aimbot.Silent = v
+end)
+
 AddToggle(AimTab.Frame, "Team Check", true, function(v)
     Config.Aimbot.TeamCheck = v
 end)
 
-AddSlider(AimTab.Frame, "FOV", 20, 400, 120, function(v)
+AddToggle(AimTab.Frame, "Wall Check", false, function(v)
+    Config.Aimbot.WallCheck = v
+end)
+
+AddSlider(AimTab.Frame, "FOV", 20, 500, 150, function(v)
     Config.Aimbot.FOV = v
 end)
 
-AddSlider(AimTab.Frame, "Smoothness", 1, 100, 15, function(v)
+AddSlider(AimTab.Frame, "Smoothness", 1, 100, 20, function(v)
     Config.Aimbot.Smoothness = v / 100
 end)
 
--- ==================== MISC TAB ====================
+AddLabel(AimTab.Frame, "Key: E - hold to aim")
+
 AddLabel(MiscTab.Frame, "World")
 
 AddToggle(MiscTab.Frame, "Fullbright", false, function(v)
@@ -513,9 +490,11 @@ AddToggle(MiscTab.Frame, "Fullbright", false, function(v)
         Lighting.Brightness = 2
         Lighting.ClockTime = 12
         Lighting.FogEnd = 100000
+        Lighting.Ambient = Color3.fromRGB(255, 255, 255)
     else
         Lighting.Brightness = 1
         Lighting.FogEnd = 10000
+        Lighting.Ambient = Color3.fromRGB(70, 70, 70)
     end
 end)
 
@@ -528,9 +507,14 @@ AddToggle(MiscTab.Frame, "No Fog", false, function(v)
     end
 end)
 
+AddSlider(MiscTab.Frame, "Camera FOV", 50, 120, 70, function(v)
+    Config.Misc.FOV = v
+    Camera.FieldOfView = v
+end)
+
 AddLabel(MiscTab.Frame, "Player")
 
-AddButton(MiscTab.Frame, "Invisible (Character)", function()
+AddButton(MiscTab.Frame, "Invisible Character", function()
     if LocalPlayer.Character then
         for _, part in pairs(LocalPlayer.Character:GetDescendants()) do
             if part:IsA("BasePart") then
@@ -542,7 +526,7 @@ AddButton(MiscTab.Frame, "Invisible (Character)", function()
     end
 end)
 
-AddButton(MiscTab.Frame, "Visible (Character)", function()
+AddButton(MiscTab.Frame, "Visible Character", function()
     if LocalPlayer.Character then
         for _, part in pairs(LocalPlayer.Character:GetDescendants()) do
             if part:IsA("BasePart") then
@@ -554,32 +538,26 @@ AddButton(MiscTab.Frame, "Visible (Character)", function()
     end
 end)
 
--- ==================== SETTINGS TAB ====================
+AddButton(MiscTab.Frame, "Reset Camera FOV", function()
+    Camera.FieldOfView = 70
+end)
+
 AddLabel(SettingsTab.Frame, "Script")
-
-AddButton(SettingsTab.Frame, "Reload Script", function()
-    Cleanup()
-    loadstring(game:HttpGet("https://raw.githubusercontent.com/yourname/VexZaysScripts/main/main.lua"))()
-end)
 
 AddButton(SettingsTab.Frame, "Destroy GUI", function()
     ScreenGui:Destroy()
 end)
 
 AddLabel(SettingsTab.Frame, "Info")
-AddLabel(SettingsTab.Frame, "VexZaysScripts v1.0")
+AddLabel(SettingsTab.Frame, "VexZaysScripts v2.0")
 AddLabel(SettingsTab.Frame, "Made for Delta Executor")
-AddLabel(SettingsTab.Frame, "Not for cheating/exploiting")
 
--- ==================== DRAG FUNCTION ====================
 local dragging, dragInput, dragStart, startPos
-
 TopBar.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
         dragging = true
         dragStart = input.Position
         startPos = MainFrame.Position
-
         input.Changed:Connect(function()
             if input.UserInputState == Enum.UserInputState.End then
                 dragging = false
@@ -587,33 +565,28 @@ TopBar.InputBegan:Connect(function(input)
         end)
     end
 end)
-
 TopBar.InputChanged:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
         dragInput = input
     end
 end)
-
 UserInputService.InputChanged:Connect(function(input)
     if input == dragInput and dragging then
         local delta = input.Position - dragStart
         MainFrame.Position = UDim2.new(
-            startPos.X.Scale,
-            startPos.X.Offset + delta.X,
-            startPos.Y.Scale,
-            startPos.Y.Offset + delta.Y
+            startPos.X.Scale, startPos.X.Offset + delta.X,
+            startPos.Y.Scale, startPos.Y.Offset + delta.Y
         )
     end
 end)
 
--- ==================== MINIMIZE / CLOSE ====================
 local minimized = false
 MinimizeBtn.MouseButton1Click:Connect(function()
     minimized = not minimized
     ContentArea.Visible = not minimized
     Sidebar.Visible = not minimized
     TweenService:Create(MainFrame, TweenInfo.new(0.2), {
-        Size = minimized and UDim2.new(0, 520, 0, 40) or UDim2.new(0, 520, 0, 400),
+        Size = minimized and UDim2.new(0, 540, 0, 40) or UDim2.new(0, 540, 0, 420),
     }):Play()
 end)
 
@@ -621,11 +594,8 @@ CloseBtn.MouseButton1Click:Connect(function()
     ScreenGui:Destroy()
 end)
 
--- ==================== ESP LOGIC ====================
-local ESPFolder = Create("Folder", {
-    Name = "VexESP",
-    Parent = Workspace,
-})
+local ESPFolder = Create("Folder", { Name = "VexESP", Parent = Workspace })
+local ESPCache = {}
 
 local function CreateESPForPlayer(player)
     if player == LocalPlayer then return end
@@ -635,9 +605,9 @@ local function CreateESPForPlayer(player)
         Parent = ESPFolder,
         BackgroundTransparency = 1,
         BorderSizePixel = 1,
-        BorderColor3 = Color3.fromRGB(255, 60, 60),
+        BorderColor3 = Config.ESP.BoxColor,
         Size = UDim2.new(0, 0, 0, 0),
-        Visible = true,
+        Visible = false,
     })
 
     local nameLabel = Create("TextLabel", {
@@ -662,4 +632,37 @@ local function CreateESPForPlayer(player)
         Position = UDim2.new(0.5, -50, 1, 4),
         BackgroundTransparency = 1,
         Text = "0m",
-        TextColor3 = Color3.fromRGB(200, 2
+        TextColor3 = Color3.fromRGB(200, 200, 200),
+        Font = Enum.Font.Gotham,
+        TextSize = 11,
+        TextStrokeColor3 = Color3.fromRGB(0, 0, 0),
+        TextStrokeTransparency = 0,
+        TextXAlignment = Enum.TextXAlignment.Center,
+    })
+
+    local healthBg = Create("Frame", {
+        Name = "HealthBg",
+        Parent = box,
+        Size = UDim2.new(0, 4, 1, 0),
+        Position = UDim2.new(0, -8, 0, 0),
+        BackgroundColor3 = Color3.fromRGB(40, 40, 40),
+        BorderSizePixel = 0,
+    })
+    Create("UICorner", { CornerRadius = UDim.new(0, 2), Parent = healthBg })
+
+    local healthFill = Create("Frame", {
+        Name = "HealthFill",
+        Parent = healthBg,
+        Size = UDim2.new(1, 0, 1, 0),
+        BackgroundColor3 = Color3.fromRGB(60, 255, 60),
+        BorderSizePixel = 0,
+        AnchorPoint = Vector2.new(0, 1),
+        Position = UDim2.new(0, 0, 1, 0),
+    })
+    Create("UICorner", { CornerRadius = UDim.new(0, 2), Parent = healthFill })
+
+    local tracer = Create("Frame", {
+        Name = "VexTracer",
+        Parent = ESPFolder,
+        BackgroundColor3 = Config.ESP.TracerColor,
+        Bor
