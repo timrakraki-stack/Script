@@ -527,4 +527,246 @@ local function addPanelSlider(parentList, text, min, max, default, callback)
     track.Size = UDim2.new(1, 0, 0, 6)
     track.Position = UDim2.new(0, 0, 0, 24)
     track.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
-    track.BorderSizePi
+    track.BorderSizePi    Instance.new("UICorner", track).CornerRadius = UDim.new(1, 0)
+
+    local fill = Instance.new("Frame", track)
+    fill.Size = UDim2.new((default - min) / (max - min), 0, 1, 0)
+    fill.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+    fill.BorderSizePixel = 0
+    Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
+
+    local dragging = false
+    local function upd(input)
+        local p = math.clamp((input.Position.X - track.AbsolutePosition.X) / track.AbsoluteSize.X, 0, 1)
+        local v = min + (max - min) * p
+        fill.Size = UDim2.new(p, 0, 1, 0)
+        label.Text = text .. ": " .. string.format("%.0f", v)
+        callback(v)
+    end
+
+    track.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            upd(input)
+        end
+    end)
+    UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
+        end
+    end)
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            upd(input)
+        end
+    end)
+end
+
+addPanelSlider(aimList, "FOV Radius", 15, 360, Config.FOVRadius, function(v)
+    Config.FOVRadius = v
+    if FOVDrawing then FOVDrawing.Radius = v end
+end)
+
+local smoothRow = Instance.new("Frame", aimList)
+smoothRow.Size = UDim2.new(1, 0, 0, 44)
+smoothRow.BackgroundTransparency = 1
+local smoothLabel = Instance.new("TextLabel", smoothRow)
+smoothLabel.Size = UDim2.new(1, 0, 0, 18)
+smoothLabel.BackgroundTransparency = 1
+smoothLabel.Text = "Smoothness: " .. tostring(Config.AimSmoothness)
+smoothLabel.TextColor3 = Color3.fromRGB(220, 220, 220)
+smoothLabel.Font = Enum.Font.Gotham
+smoothLabel.TextSize = 12
+smoothLabel.TextXAlignment = Enum.TextXAlignment.Left
+local smoothTrack = Instance.new("Frame", smoothRow)
+smoothTrack.Size = UDim2.new(1, 0, 0, 6)
+smoothTrack.Position = UDim2.new(0, 0, 0, 24)
+smoothTrack.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+smoothTrack.BorderSizePixel = 0
+Instance.new("UICorner", smoothTrack).CornerRadius = UDim.new(1, 0)
+local smoothFill = Instance.new("Frame", smoothTrack)
+smoothFill.Size = UDim2.new(Config.AimSmoothness, 0, 1, 0)
+smoothFill.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+smoothFill.BorderSizePixel = 0
+Instance.new("UICorner", smoothFill).CornerRadius = UDim.new(1, 0)
+local dragSmooth = false
+smoothTrack.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragSmooth = true
+    end
+end)
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragSmooth = false end
+end)
+UserInputService.InputChanged:Connect(function(input)
+    if dragSmooth and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local p = math.clamp((input.Position.X - smoothTrack.AbsolutePosition.X) / smoothTrack.AbsoluteSize.X, 0.01, 1)
+        Config.AimSmoothness = p
+        smoothFill.Size = UDim2.new(p, 0, 1, 0)
+        smoothLabel.Text = "Smoothness: " .. string.format("%.2f", p)
+    end
+end)
+
+-- SILENT AIM
+local combatRowSilent = Instance.new("Frame", combatFrame)
+combatRowSilent.Size = UDim2.new(1, -10, 0, 44)
+combatRowSilent.Position = UDim2.new(0, 0, 0, 52)
+combatRowSilent.BackgroundColor3 = Color3.fromRGB(30, 30, 38)
+combatRowSilent.BorderSizePixel = 0
+Instance.new("UICorner", combatRowSilent).CornerRadius = UDim.new(0, 6)
+
+local silentLabel = Instance.new("TextLabel", combatRowSilent)
+silentLabel.Size = UDim2.new(0.5, 0, 1, 0)
+silentLabel.Position = UDim2.new(0, 10, 0, 0)
+silentLabel.BackgroundTransparency = 1
+silentLabel.Text = "SilentAim"
+silentLabel.TextColor3 = Color3.fromRGB(230, 230, 230)
+silentLabel.Font = Enum.Font.GothamBold
+silentLabel.TextSize = 13
+silentLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+local silentToggle = Instance.new("TextButton", combatRowSilent)
+silentToggle.Size = UDim2.new(0, 50, 0, 24)
+silentToggle.Position = UDim2.new(1, -130, 0.5, -12)
+silentToggle.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+silentToggle.Text = "OFF"
+silentToggle.TextColor3 = Color3.fromRGB(255, 255, 255)
+silentToggle.Font = Enum.Font.GothamBold
+silentToggle.TextSize = 12
+Instance.new("UICorner", silentToggle).CornerRadius = UDim.new(0, 6)
+
+local silentPanel, silentList, silentGearToggle = createConfigPanel("SilentAim Settings", MainFrame)
+local silentGear = createGearButton(combatRowSilent, silentGearToggle)
+
+local silentState = false
+silentToggle.MouseButton1Click:Connect(function()
+    silentState = not silentState
+    silentToggle.Text = silentState and "ON" or "OFF"
+    silentToggle.BackgroundColor3 = silentState and Color3.fromRGB(0, 170, 255) or Color3.fromRGB(60, 60, 70)
+    Config.SilentAim = silentState
+    if silentState then startSilent() else if SilentConnection then SilentConnection:Disconnect(); SilentConnection = nil end end
+end)
+
+addPanelSlider(silentList, "Silent FOV", 15, 360, Config.FOVRadius, function(v)
+    Config.FOVRadius = v
+    if FOVDrawing then FOVDrawing.Radius = v end
+end)
+
+-- VISUAL
+local visualFrame = Tabs.Visual
+local espRow = Instance.new("Frame", visualFrame)
+espRow.Size = UDim2.new(1, -10, 0, 44)
+espRow.BackgroundColor3 = Color3.fromRGB(30, 30, 38)
+espRow.BorderSizePixel = 0
+Instance.new("UICorner", espRow).CornerRadius = UDim.new(0, 6)
+
+local espLabel = Instance.new("TextLabel", espRow)
+espLabel.Size = UDim2.new(0.5, 0, 1, 0)
+espLabel.Position = UDim2.new(0, 10, 0, 0)
+espLabel.BackgroundTransparency = 1
+espLabel.Text = "ESP"
+espLabel.TextColor3 = Color3.fromRGB(230, 230, 230)
+espLabel.Font = Enum.Font.GothamBold
+espLabel.TextSize = 13
+espLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+local espToggle = Instance.new("TextButton", espRow)
+espToggle.Size = UDim2.new(0, 50, 0, 24)
+espToggle.Position = UDim2.new(1, -130, 0.5, -12)
+espToggle.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+espToggle.Text = "OFF"
+espToggle.TextColor3 = Color3.fromRGB(255, 255, 255)
+espToggle.Font = Enum.Font.GothamBold
+espToggle.TextSize = 12
+Instance.new("UICorner", espToggle).CornerRadius = UDim.new(0, 6)
+
+local espPanel, espList, espGearToggle = createConfigPanel("ESP Settings", MainFrame)
+local espGear = createGearButton(espRow, espGearToggle)
+
+local espState = false
+espToggle.MouseButton1Click:Connect(function()
+    espState = not espState
+    espToggle.Text = espState and "ON" or "OFF"
+    espToggle.BackgroundColor3 = espState and Color3.fromRGB(0, 170, 255) or Color3.fromRGB(60, 60, 70)
+    Config.ESP = espState
+    if espState then enableESP() else clearESP() end
+end)
+
+local function addPanelToggle(parentList, text, default, callback)
+    local row = Instance.new("Frame", parentList)
+    row.Size = UDim2.new(1, 0, 0, 30)
+    row.BackgroundTransparency = 1
+    local label = Instance.new("TextLabel", row)
+    label.Size = UDim2.new(0.6, 0, 1, 0)
+    label.BackgroundTransparency = 1
+    label.Text = text
+    label.TextColor3 = Color3.fromRGB(220, 220, 220)
+    label.Font = Enum.Font.Gotham
+    label.TextSize = 12
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    local btn = Instance.new("TextButton", row)
+    btn.Size = UDim2.new(0, 44, 0, 22)
+    btn.Position = UDim2.new(1, -44, 0.5, -11)
+    btn.BackgroundColor3 = default and Color3.fromRGB(0, 170, 255) or Color3.fromRGB(60, 60, 70)
+    btn.Text = default and "ON" or "OFF"
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = 11
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 5)
+    local st = default
+    btn.MouseButton1Click:Connect(function()
+        st = not st
+        btn.Text = st and "ON" or "OFF"
+        btn.BackgroundColor3 = st and Color3.fromRGB(0, 170, 255) or Color3.fromRGB(60, 60, 70)
+        callback(st)
+    end)
+end
+
+addPanelToggle(espList, "ESP Enabled", Config.ESP, function(v) Config.ESP = v end)
+addPanelSlider(espList, "Fill Transparency", 0, 1, Config.ESPFillTransparency, function(v)
+    Config.ESPFillTransparency = v
+    updateESPProperties()
+end)
+addPanelSlider(espList, "Outline Transparency", 0, 1, Config.ESPOutlineTransparency, function(v)
+    Config.ESPOutlineTransparency = v
+    updateESPProperties()
+end)
+addPanelToggle(espList, "Team Check", Config.AimTeamCheck, function(v) Config.AimTeamCheck = v end)
+
+-- SETTING
+local settingFrame = Tabs.Setting
+makeToggle("Show FOV Circle", function(state)
+    Config.ShowFOVCircle = state
+    if state then createFOV() else if FOVDrawing then FOVDrawing.Visible = false end end
+end, Config.ShowFOVCircle)
+
+makeSlider("FOV Radius (15-360)", 15, 360, Config.FOVRadius, function(v)
+    Config.FOVRadius = v
+    if FOVDrawing then FOVDrawing.Radius = v end
+end)
+
+makeSlider("FOV Thickness", 1, 10, Config.FOVThickness, function(v)
+    Config.FOVThickness = v
+end)
+
+makeSlider("FOV Transparency", 0, 1, Config.FOVTransparency, function(v)
+    Config.FOVTransparency = v
+end)
+
+UserInputService.InputBegan:Connect(function(input, processed)
+    if processed then return end
+    if input.KeyCode == Enum.KeyCode.F1 then
+        Config.ESP = not Config.ESP
+        if Config.ESP then enableESP() else clearESP() end
+    end
+    if input.KeyCode == Enum.KeyCode.F2 then
+        Config.AimBot = not Config.AimBot
+        if Config.AimBot then startAim() else if AimConnection then AimConnection:Disconnect(); AimConnection = nil end end
+    end
+end)
+
+RunService.RenderStepped:Connect(function()
+    updateFOV()
+end)
+
+switchTab("Combat")
