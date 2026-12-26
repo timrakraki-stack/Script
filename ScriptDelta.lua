@@ -86,4 +86,52 @@ local function updateESPProperties()
             end
         end
     end
+endlocal function getTarget(partName, teamCheck, onlyVisible)
+    local closest, shortest = nil, Config.FOVRadius
+    local center = Camera.ViewportSize / 2
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr == LocalPlayer then continue end
+        if teamCheck and plr.Team == LocalPlayer.Team then continue end
+        local char = plr.Character
+        if not char then continue end
+        local part = char:FindFirstChild(partName) or char:FindFirstChild("HumanoidRootPart")
+        if not part then continue end
+        local pos, onScreen = Camera:WorldToViewportPoint(part.Position)
+        if not onScreen then continue end
+        local dist = (Vector2.new(pos.X, pos.Y) - center).Magnitude
+        if dist > shortest then continue end
+        if onlyVisible then
+            local ray = Ray.new(Camera.CFrame.Position, part.Position - Camera.CFrame.Position)
+            local hit = Workspace:FindPartOnRay(ray, LocalPlayer.Character)
+            if hit and not hit:IsDescendantOf(char) then continue end
+        end
+        shortest, closest = dist, part
+    end
+    return closest
 end
+
+local function updateAim()
+    if not Config.AimBot or not UserInputService:IsKeyDown(Config.AimKey) then return end
+    local target = getTarget(Config.AimPart, Config.AimTeamCheck, Config.AimOnlyVisible)
+    if not target then return end
+    local newCFrame = CFrame.new(Camera.CFrame.Position, target.Position)
+    Camera.CFrame = Camera.CFrame:Lerp(newCFrame, Config.AimSmoothness)
+end
+
+local function startAim()
+    if AimConnection then AimConnection:Disconnect(); AimConnection = nil end
+    AimConnection = RunService.RenderStepped:Connect(updateAim)
+end
+
+local function startSilent()
+    if SilentConnection then SilentConnection:Disconnect(); SilentConnection = nil end
+    SilentConnection = RunService.RenderStepped:Connect(function()
+        if not Config.SilentAim or not UserInputService:IsKeyDown(Config.SilentAimKey) then return end
+        local target = getTarget(Config.SilentAimPart, Config.SilentAimTeamCheck, false)
+        if not target then return end
+        local old = Camera.CFrame
+        Camera.CFrame = CFrame.new(old.Position, target.Position)
+        RunService.RenderStepped:Wait()
+        Camera.CFrame = old
+    end)
+    end
