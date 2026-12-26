@@ -1,10 +1,4 @@
---[[
-    Delta Executor Script
-    Features: AimBot, ESP, Noclip, TP, Speed, Fly, Jump, InfJump, Highlight
-    Author: Custom
-]]
 
--- ========== СЕРВИСЫ ==========
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local RunService = game:GetService("RunService")
@@ -15,179 +9,105 @@ local TweenService = game:GetService("TweenService")
 local LocalPlayer = Players.LocalPlayer
 local Camera = Workspace.CurrentCamera
 
--- ========== НАСТРОЙКИ ==========
 local Settings = {
-    ESP = false,
-    ESPColor = Color3.fromRGB(0, 255, 100),
-    AimBot = false,
-    AimKey = Enum.KeyCode.Q,
-    AimSmoothness = 0.15,
-    AimPart = "Head",
-    Noclip = false,
-    Speed = false,
-    SpeedValue = 50,
-    Fly = false,
-    InfJump = false,
-    TPPlayer = nil,
-    Highlight = false,
-    HighlightColor = Color3.fromRGB(255, 0, 0),
-    WalkSpeedDefault = 16,
-    JumpPowerDefault = 50,
+    ESP = false, ESPColor = Color3.fromRGB(0, 255, 100),
+    AimBot = false, AimKey = Enum.KeyCode.Q, AimSmoothness = 0.15, AimPart = "Head",
+    Noclip = false, Speed = false, SpeedValue = 50, Fly = false, InfJump = false,
+    Highlight = false, HighlightColor = Color3.fromRGB(255, 0, 0),
+    WalkSpeedDefault = 16
 }
 
--- ========== ОЧИСТКА СТАРОГО GUI ==========
-pcall(function()
-    if CoreGui:FindFirstChild("DeltaCheatGUI") then
-        CoreGui.DeltaCheatGUI:Destroy()
-    end
-end)
+pcall(function() if CoreGui:FindFirstChild("DeltaCheatGUI") then CoreGui.DeltaCheatGUI:Destroy() end end)
 
--- ========== СОЗДАНИЕ GUI ==========
 local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.Name = "DeltaCheatGUI"
 ScreenGui.ResetOnSpawn = false
-ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 ScreenGui.Parent = CoreGui
 
--- Главный фрейм
 local MainFrame = Instance.new("Frame")
-MainFrame.Name = "MainFrame"
 MainFrame.Size = UDim2.new(0, 500, 0, 420)
 MainFrame.Position = UDim2.new(0.5, -250, 0.5, -210)
 MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
 MainFrame.BorderSizePixel = 0
 MainFrame.Parent = ScreenGui
-
-local Corner = Instance.new("UICorner")
-Corner.CornerRadius = UDim.new(0, 12)
-Corner.Parent = MainFrame
-
-local Stroke = Instance.new("UIStroke")
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 12)
+local Stroke = Instance.new("UIStroke", MainFrame)
 Stroke.Color = Color3.fromRGB(0, 170, 255)
-Stroke.Thickness = 2
-Stroke.Parent = MainFrame
 
--- Заголовок
 local TitleBar = Instance.new("Frame")
-TitleBar.Name = "TitleBar"
 TitleBar.Size = UDim2.new(1, 0, 0, 40)
 TitleBar.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
 TitleBar.BorderSizePixel = 0
 TitleBar.Parent = MainFrame
+Instance.new("UICorner", TitleBar).CornerRadius = UDim.new(0, 12)
 
-local TitleCorner = Instance.new("UICorner")
-TitleCorner.CornerRadius = UDim.new(0, 12)
-TitleCorner.Parent = TitleBar
-
-local Title = Instance.new("TextLabel")
+local Title = Instance.new("TextLabel", TitleBar)
 Title.Size = UDim2.new(1, -80, 1, 0)
-Title.Position = UDim2.new(0, 10, 0, 0)
 Title.BackgroundTransparency = 1
-Title.Text = "⚡ Delta Cheat Menu"
-Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.Text = "Delta Cheat Menu"
+Title.TextColor3 = Color3.new(1,1,1)
 Title.TextSize = 18
 Title.Font = Enum.Font.GothamBold
-Title.TextXAlignment = Enum.TextXAlignment.Left
-Title.Parent = TitleBar
 
--- Кнопка закрытия
-local CloseBtn = Instance.new("TextButton")
-CloseBtn.Size = UDim2.new(0, 40, 0, 40)
+local CloseBtn = Instance.new("TextButton", TitleBar)
+CloseBtn.Size = UDim2.new(0, 40, 1, 0)
 CloseBtn.Position = UDim2.new(1, -40, 0, 0)
 CloseBtn.BackgroundTransparency = 1
-CloseBtn.Text = "✕"
-CloseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-CloseBtn.TextSize = 20
-CloseBtn.Font = Enum.Font.GothamBold
-CloseBtn.Parent = TitleBar
+CloseBtn.Text = "X"
+CloseBtn.TextColor3 = Color3.new(1,1,1)
+CloseBtn.MouseButton1Click:Connect(function() ScreenGui:Destroy() end)
 
--- Кнопка сворачивания
-local MinimizeBtn = Instance.new("TextButton")
-MinimizeBtn.Size = UDim2.new(0, 40, 0, 40)
+local MinimizeBtn = Instance.new("TextButton", TitleBar)
+MinimizeBtn.Size = UDim2.new(0, 40, 1, 0)
 MinimizeBtn.Position = UDim2.new(1, -80, 0, 0)
 MinimizeBtn.BackgroundTransparency = 1
-MinimizeBtn.Text = "—"
-MinimizeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-MinimizeBtn.TextSize = 20
-MinimizeBtn.Font = Enum.Font.GothamBold
-MinimizeBtn.Parent = TitleBar
+MinimizeBtn.Text = "-"
+MinimizeBtn.TextColor3 = Color3.new(1,1,1)
 
--- Контейнер вкладок
 local TabsContainer = Instance.new("Frame")
 TabsContainer.Size = UDim2.new(1, -20, 0, 35)
 TabsContainer.Position = UDim2.new(0, 10, 0, 50)
 TabsContainer.BackgroundTransparency = 1
 TabsContainer.Parent = MainFrame
-
-local TabList = Instance.new("UIListLayout")
+local TabList = Instance.new("UIListLayout", TabsContainer)
 TabList.FillDirection = Enum.FillDirection.Horizontal
 TabList.Padding = UDim.new(0, 5)
-TabList.Parent = TabsContainer
 
--- Контейнер контента
 local ContentFrame = Instance.new("Frame")
 ContentFrame.Size = UDim2.new(1, -20, 1, -100)
 ContentFrame.Position = UDim2.new(0, 10, 0, 90)
 ContentFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 38)
 ContentFrame.BorderSizePixel = 0
 ContentFrame.Parent = MainFrame
-
-local ContentCorner = Instance.new("UICorner")
-ContentCorner.CornerRadius = UDim.new(0, 8)
-ContentCorner.Parent = ContentFrame
-
-local ContentPadding = Instance.new("UIPadding")
-ContentPadding.PaddingTop = UDim.new(0, 10)
-ContentPadding.PaddingLeft = UDim.new(0, 10)
-ContentPadding.PaddingRight = UDim.new(0, 10)
-ContentPadding.PaddingBottom = UDim.new(0, 10)
-ContentPadding.Parent = ContentFrame
+Instance.new("UICorner", ContentFrame).CornerRadius = UDim.new(0, 8)
 
 local ContentScroll = Instance.new("ScrollingFrame")
 ContentScroll.Size = UDim2.new(1, 0, 1, 0)
 ContentScroll.BackgroundTransparency = 1
 ContentScroll.BorderSizePixel = 0
 ContentScroll.ScrollBarThickness = 4
-ContentScroll.ScrollBarImageColor3 = Color3.fromRGB(0, 170, 255)
 ContentScroll.Parent = ContentFrame
+Instance.new("UIListLayout", ContentScroll).Padding = UDim.new(0, 6)
 
-local ContentList = Instance.new("UIListLayout")
-ContentList.Padding = UDim.new(0, 6)
-ContentList.SortOrder = Enum.SortOrder.LayoutOrder
-ContentList.Parent = ContentScroll
-
--- ========== ФУНКЦИЯ СОЗДАНИЯ ВКЛАДОК ==========
 local Tabs = {}
-local CurrentTab = nil
-
 local function CreateTab(name, order)
     local TabBtn = Instance.new("TextButton")
     TabBtn.Size = UDim2.new(0, 110, 1, 0)
     TabBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 38)
     TabBtn.Text = name
     TabBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
-    TabBtn.TextSize = 14
-    TabBtn.Font = Enum.Font.Gotham
     TabBtn.LayoutOrder = order
     TabBtn.Parent = TabsContainer
-
-    local BtnCorner = Instance.new("UICorner")
-    BtnCorner.CornerRadius = UDim.new(0, 6)
-    BtnCorner.Parent = TabBtn
+    Instance.new("UICorner", TabBtn).CornerRadius = UDim.new(0, 6)
 
     local TabFrame = Instance.new("Frame")
     TabFrame.Size = UDim2.new(1, 0, 1, 0)
     TabFrame.BackgroundTransparency = 1
     TabFrame.Visible = false
     TabFrame.Parent = ContentScroll
-
-    local TabLayout = Instance.new("UIListLayout")
-    TabLayout.Padding = UDim.new(0, 6)
-    TabLayout.SortOrder = Enum.SortOrder.LayoutOrder
-    TabLayout.Parent = TabFrame
+    Instance.new("UIListLayout", TabFrame).Padding = UDim.new(0, 6)
 
     Tabs[name] = {Button = TabBtn, Frame = TabFrame}
-
     TabBtn.MouseButton1Click:Connect(function()
         for _, tab in pairs(Tabs) do
             tab.Frame.Visible = false
@@ -196,68 +116,46 @@ local function CreateTab(name, order)
         end
         TabFrame.Visible = true
         TabBtn.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
-        TabBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-        CurrentTab = name
+        TabBtn.TextColor3 = Color3.new(1,1,1)
     end)
-
     return TabFrame
 end
 
--- ========== ЭЛЕМЕНТЫ УПРАВЛЕНИЯ ==========
 local function CreateToggle(parent, text, default, callback)
     local Frame = Instance.new("Frame")
     Frame.Size = UDim2.new(1, 0, 0, 32)
     Frame.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
     Frame.BorderSizePixel = 0
     Frame.Parent = parent
-
-    local Corner2 = Instance.new("UICorner")
-    Corner2.CornerRadius = UDim.new(0, 6)
-    Corner2.Parent = Frame
-
-    local Label = Instance.new("TextLabel")
+    Instance.new("UICorner", Frame).CornerRadius = UDim.new(0, 6)
+    
+    local Label = Instance.new("TextLabel", Frame)
     Label.Size = UDim2.new(1, -60, 1, 0)
     Label.Position = UDim2.new(0, 10, 0, 0)
     Label.BackgroundTransparency = 1
     Label.Text = text
-    Label.TextColor3 = Color3.fromRGB(230, 230, 230)
-    Label.TextSize = 14
-    Label.Font = Enum.Font.Gotham
+    Label.TextColor3 = Color3.new(0.9,0.9,0.9)
     Label.TextXAlignment = Enum.TextXAlignment.Left
-    Label.Parent = Frame
 
-    local Toggle = Instance.new("TextButton")
+    local Toggle = Instance.new("TextButton", Frame)
     Toggle.Size = UDim2.new(0, 45, 0, 20)
     Toggle.Position = UDim2.new(1, -55, 0.5, -10)
     Toggle.BackgroundColor3 = default and Color3.fromRGB(0, 170, 255) or Color3.fromRGB(60, 60, 70)
     Toggle.Text = ""
-    Toggle.AutoButtonColor = false
-    Toggle.Parent = Frame
+    Instance.new("UICorner", Toggle).CornerRadius = UDim.new(1, 0)
 
-    local ToggleCorner = Instance.new("UICorner")
-    ToggleCorner.CornerRadius = UDim.new(1, 0)
-    ToggleCorner.Parent = Toggle
-
-    local Knob = Instance.new("Frame")
+    local Knob = Instance.new("Frame", Toggle)
     Knob.Size = UDim2.new(0, 16, 0, 16)
     Knob.Position = default and UDim2.new(1, -18, 0.5, -8) or UDim2.new(0, 2, 0.5, -8)
-    Knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    Knob.BackgroundColor3 = Color3.new(1,1,1)
     Knob.BorderSizePixel = 0
-    Knob.Parent = Toggle
-
-    local KnobCorner = Instance.new("UICorner")
-    KnobCorner.CornerRadius = UDim.new(1, 0)
-    KnobCorner.Parent = Knob
+    Instance.new("UICorner", Knob).CornerRadius = UDim.new(1, 0)
 
     local state = default
     Toggle.MouseButton1Click:Connect(function()
         state = not state
-        TweenService:Create(Toggle, TweenInfo.new(0.2), {
-            BackgroundColor3 = state and Color3.fromRGB(0, 170, 255) or Color3.fromRGB(60, 60, 70)
-        }):Play()
-        TweenService:Create(Knob, TweenInfo.new(0.2), {
-            Position = state and UDim2.new(1, -18, 0.5, -8) or UDim2.new(0, 2, 0.5, -8)
-        }):Play()
+        TweenService:Create(Toggle, TweenInfo.new(0.2), {BackgroundColor3 = state and Color3.fromRGB(0, 170, 255) or Color3.fromRGB(60, 60, 70)}):Play()
+        TweenService:Create(Knob, TweenInfo.new(0.2), {Position = state and UDim2.new(1, -18, 0.5, -8) or UDim2.new(0, 2, 0.5, -8)}):Play()
         callback(state)
     end)
 end
@@ -268,42 +166,28 @@ local function CreateSlider(parent, text, min, max, default, callback)
     Frame.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
     Frame.BorderSizePixel = 0
     Frame.Parent = parent
+    Instance.new("UICorner", Frame).CornerRadius = UDim.new(0, 6)
 
-    local Corner2 = Instance.new("UICorner")
-    Corner2.CornerRadius = UDim.new(0, 6)
-    Corner2.Parent = Frame
-
-    local Label = Instance.new("TextLabel")
+    local Label = Instance.new("TextLabel", Frame)
     Label.Size = UDim2.new(1, -20, 0, 20)
     Label.Position = UDim2.new(0, 10, 0, 3)
     Label.BackgroundTransparency = 1
     Label.Text = text .. ": " .. tostring(default)
-    Label.TextColor3 = Color3.fromRGB(230, 230, 230)
-    Label.TextSize = 14
-    Label.Font = Enum.Font.Gotham
+    Label.TextColor3 = Color3.new(0.9,0.9,0.9)
     Label.TextXAlignment = Enum.TextXAlignment.Left
-    Label.Parent = Frame
 
-    local SliderBar = Instance.new("Frame")
+    local SliderBar = Instance.new("Frame", Frame)
     SliderBar.Size = UDim2.new(1, -20, 0, 8)
     SliderBar.Position = UDim2.new(0, 10, 0, 30)
     SliderBar.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
     SliderBar.BorderSizePixel = 0
-    SliderBar.Parent = Frame
+    Instance.new("UICorner", SliderBar).CornerRadius = UDim.new(1, 0)
 
-    local SliderCorner = Instance.new("UICorner")
-    SliderCorner.CornerRadius = UDim.new(1, 0)
-    SliderCorner.Parent = SliderBar
-
-    local Fill = Instance.new("Frame")
+    local Fill = Instance.new("Frame", SliderBar)
     Fill.Size = UDim2.new((default - min) / (max - min), 0, 1, 0)
     Fill.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
     Fill.BorderSizePixel = 0
-    Fill.Parent = SliderBar
-
-    local FillCorner = Instance.new("UICorner")
-    FillCorner.CornerRadius = UDim.new(1, 0)
-    FillCorner.Parent = Fill
+    Instance.new("UICorner", Fill).CornerRadius = UDim.new(1, 0)
 
     local value = default
     local dragging = false
@@ -339,59 +223,23 @@ local function CreateButton(parent, text, callback)
     Btn.Size = UDim2.new(1, 0, 0, 32)
     Btn.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
     Btn.Text = text
-    Btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    Btn.TextColor3 = Color3.new(1,1,1)
     Btn.TextSize = 14
     Btn.Font = Enum.Font.GothamBold
     Btn.Parent = parent
-
-    local BtnCorner = Instance.new("UICorner")
-    BtnCorner.CornerRadius = UDim.new(0, 6)
-    BtnCorner.Parent = Btn
-
+    Instance.new("UICorner", Btn).CornerRadius = UDim.new(0, 6)
     Btn.MouseButton1Click:Connect(callback)
 end
 
-local function CreateDropdown(parent, text, options, callback)
-    local Frame = Instance.new("Frame")
-    Frame.Size = UDim2.new(1, 0, 0, 32)
-    Frame.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
-    Frame.BorderSizePixel = 0
-    Frame.Parent = parent
-
-    local Corner2 = Instance.new("UICorner")
-    Corner2.CornerRadius = UDim.new(0, 6)
-    Corner2.Parent = Frame
-
-    local Btn = Instance.new("TextButton")
-    Btn.Size = UDim2.new(1, 0, 1, 0)
-    Btn.BackgroundTransparency = 1
-    Btn.Text = text .. ": " .. options[1]
-    Btn.TextColor3 = Color3.fromRGB(230, 230, 230)
-    Btn.TextSize = 14
-    Btn.Font = Enum.Font.Gotham
-    Btn.Parent = Frame
-
-    local idx = 1
-    Btn.MouseButton1Click:Connect(function()
-        idx = idx % #options + 1
-        Btn.Text = text .. ": " .. options[idx]
-        callback(options[idx])
-    end)
-end
-
--- ========== СОЗДАНИЕ ВКЛАДОК ==========
+-- ВКЛАДКИ
 local TabCombat = CreateTab("Combat", 1)
 local TabVisuals = CreateTab("Visuals", 2)
 local TabMovement = CreateTab("Movement", 3)
-local TabTeleport = CreateTab("Teleport", 4)
 
--- ========== ESP ЛОГИКА ==========
+-- ESP
 local ESPObjects = {}
-
 local function CreateESP(plr)
-    if plr == LocalPlayer then return end
-    if ESPObjects[plr] then return end
-    
+    if plr == LocalPlayer or ESPObjects[plr] then return end
     local Character = plr.Character
     if not Character then return end
     local Head = Character:FindFirstChild("Head")
@@ -404,17 +252,16 @@ local function CreateESP(plr)
     Billboard.AlwaysOnTop = true
     Billboard.Parent = Head
 
-    local Label = Instance.new("TextLabel")
+    local Label = Instance.new("TextLabel", Billboard)
     Label.Size = UDim2.new(1, 0, 1, 0)
     Label.BackgroundTransparency = 1
-    Label.Text = plr.Name .. "\n[" .. math.floor(plr.Character:FindFirstChildOfClass("Humanoid").Health) .. " HP]"
+    Label.Text = plr.Name
     Label.TextColor3 = Settings.ESPColor
     Label.TextStrokeTransparency = 0
     Label.TextSize = 14
     Label.Font = Enum.Font.GothamBold
-    Label.Parent = Billboard
 
-    ESPObjects[plr] = {Billboard = Billboard, Label = Label, Connection = nil}
+    ESPObjects[plr] = {Billboard = Billboard, Label = Label}
 end
 
 local function RemoveESP(plr)
@@ -424,22 +271,15 @@ local function RemoveESP(plr)
     end
 end
 
-local function UpdateESP()
-    for plr, data in pairs(ESPObjects) do
-        if plr.Character and plr.Character:FindFirstChildOfClass("Humanoid") then
-            local hum = plr.Character:FindFirstChildOfClass("Humanoid")
-            data.Label.Text = plr.Name .. "\n[" .. math.floor(hum.Health) .. " HP]"
-            data.Label.TextColor3 = Settings.ESPColor
-        end
-    end
-end
+for _, plr in pairs(Players:GetPlayers()) do CreateESP(plr) end
+Players.PlayerAdded:Connect(CreateESP)
+Players.PlayerRemoving:Connect(RemoveESP)
 
--- ========== AIMBOT ЛОГИКА ==========
+-- AIMBOT
+local AimConnection = nil
 local function GetClosestPlayer()
-    local closest = nil
-    local closestDist = math.huge
+    local closest, closestDist = nil, math.huge
     local mousePos = UserInputService:GetMouseLocation()
-    
     for _, plr in pairs(Players:GetPlayers()) do
         if plr ~= LocalPlayer and plr.Character then
             local part = plr.Character:FindFirstChild(Settings.AimPart)
@@ -458,31 +298,22 @@ local function GetClosestPlayer()
     return closest
 end
 
-local AimConnection = nil
 local function StartAimBot()
     if AimConnection then return end
     AimConnection = RunService.RenderStepped:Connect(function()
-        if not Settings.AimBot then return end
-        if not UserInputService:IsKeyDown(Settings.AimKey) then return end
-        
+        if not Settings.AimBot or not UserInputService:IsKeyDown(Settings.AimKey) then return end
         local target = GetClosestPlayer()
         if target then
-            local targetPos = target.Position
-            local currentCF = Camera.CFrame
-            local newCF = CFrame.new(currentCF.Position, targetPos)
-            Camera.CFrame = currentCF:Lerp(newCF, Settings.AimSmoothness)
+            Camera.CFrame = Camera.CFrame:Lerp(CFrame.new(Camera.CFrame.Position, target.Position), Settings.AimSmoothness)
         end
     end)
 end
 
 local function StopAimBot()
-    if AimConnection then
-        AimConnection:Disconnect()
-        AimConnection = nil
-    end
+    if AimConnection then AimConnection:Disconnect() AimConnection = nil end
 end
 
--- ========== NOCLIP ==========
+-- NOCLIP
 local NoclipConnection = nil
 local function StartNoclip()
     if NoclipConnection then return end
@@ -491,51 +322,39 @@ local function StartNoclip()
         local char = LocalPlayer.Character
         if char then
             for _, part in pairs(char:GetDescendants()) do
-                if part:IsA("BasePart") then
-                    part.CanCollide = false
-                end
+                if part:IsA("BasePart") then part.CanCollide = false end
             end
         end
     end)
 end
 
 local function StopNoclip()
-    if NoclipConnection then
-        NoclipConnection:Disconnect()
-        NoclipConnection = nil
-    end
+    if NoclipConnection then NoclipConnection:Disconnect() NoclipConnection = nil end
     local char = LocalPlayer.Character
     if char then
         for _, part in pairs(char:GetDescendants()) do
-            if part:IsA("BasePart") then
-                part.CanCollide = true
-            end
+            if part:IsA("BasePart") then part.CanCollide = true end
         end
     end
 end
 
--- ========== FLY ==========
-local FlyConnection = nil
-local FlyBodyVelocity = nil
-local FlyBodyGyro = nil
-
+-- FLY
+local FlyConnection, FlyBodyVelocity, FlyBodyGyro = nil, nil, nil
 local function StartFly()
     if FlyConnection then return end
     local char = LocalPlayer.Character
     if not char then return end
     local hrp = char:FindFirstChild("HumanoidRootPart")
     if not hrp then return end
-    
-    FlyBodyVelocity = Instance.new("BodyVelocity")
+
+    FlyBodyVelocity = Instance.new("BodyVelocity", hrp)
     FlyBodyVelocity.MaxForce = Vector3.new(1e5, 1e5, 1e5)
     FlyBodyVelocity.Velocity = Vector3.new(0, 0, 0)
-    FlyBodyVelocity.Parent = hrp
-    
-    FlyBodyGyro = Instance.new("BodyGyro")
+
+    FlyBodyGyro = Instance.new("BodyGyro", hrp)
     FlyBodyGyro.MaxTorque = Vector3.new(1e5, 1e5, 1e5)
     FlyBodyGyro.P = 1000
-    FlyBodyGyro.Parent = hrp
-    
+
     FlyConnection = RunService.RenderStepped:Connect(function()
         if not Settings.Fly then return end
         local camera = Workspace.CurrentCamera
@@ -546,7 +365,6 @@ local function StartFly()
         if UserInputService:IsKeyDown(Enum.KeyCode.D) then moveDir += camera.CFrame.RightVector end
         if UserInputService:IsKeyDown(Enum.KeyCode.Space) then moveDir += Vector3.new(0, 1, 0) end
         if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then moveDir -= Vector3.new(0, 1, 0) end
-        
         FlyBodyVelocity.Velocity = moveDir * Settings.SpeedValue
         FlyBodyGyro.CFrame = camera.CFrame
     end)
@@ -558,41 +376,80 @@ local function StopFly()
     if FlyBodyGyro then FlyBodyGyro:Destroy() FlyBodyGyro = nil end
 end
 
--- ========== INF JUMP ==========
-local InfJumpConnection = nil
-local function SetupInfJump()
-    if InfJumpConnection then InfJumpConnection:Disconnect() end
-    InfJumpConnection = UserInputService.JumpRequest:Connect(function()
-        if Settings.InfJump then
-            local char = LocalPlayer.Character
-            if char then
-                local hum = char:FindFirstChildOfClass("Humanoid")
-                if hum then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
-            end
-        end
-    end)
-end
-SetupInfJump()
-
--- ========== SPEED ==========
+-- SPEED
 local function ApplySpeed()
     local char = LocalPlayer.Character
     if char then
         local hum = char:FindFirstChildOfClass("Humanoid")
-        if hum then
-            hum.WalkSpeed = Settings.Speed and Settings.SpeedValue or Settings.WalkSpeedDefault
-        end
+        if hum then hum.WalkSpeed = Settings.Speed and Settings.SpeedValue or Settings.WalkSpeedDefault end
     end
 end
 
--- ========== HIGHLIGHT ==========
-local HighlightObjects = {}
+-- INF JUMP
+UserInputService.JumpRequest:Connect(function()
+    if Settings.InfJump then
+        local char = LocalPlayer.Character
+        if char then
+            local hum = char:FindFirstChildOfClass("Humanoid")
+            if hum then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
+        end
+    end
+end)
 
+-- HIGHLIGHT
+local HighlightObjects = {}
 local function ApplyHighlight()
     for _, plr in pairs(Players:GetPlayers()) do
         if plr ~= LocalPlayer and plr.Character then
             if Settings.Highlight then
                 if not HighlightObjects[plr] then
-                    local h = Instance.new("Highlight")
+                    local h = Instance.new("Highlight", plr.Character)
                     h.FillColor = Settings.HighlightColor
-                    h.OutlineColor = Color3.fromRG
+                    h.OutlineColor = Color3.fromRGB(255, 0, 0)
+                    h.FillTransparency = 0.5
+                    h.OutlineTransparency = 0
+                    HighlightObjects[plr] = h
+                end
+            else
+                if HighlightObjects[plr] then
+                    HighlightObjects[plr]:Destroy()
+                    HighlightObjects[plr] = nil
+                end
+            end
+        end
+    end
+end
+
+Players.PlayerAdded:Connect(function() task.wait(1) ApplyHighlight() end)
+Players.PlayerRemoving:Connect(function(plr)
+    if HighlightObjects[plr] then HighlightObjects[plr]:Destroy() HighlightObjects[plr] = nil end
+end)
+
+-- ========== КНОПКИ МЕНЮ ==========
+
+-- Combat
+CreateToggle(TabCombat, "AimBot", Settings.AimBot, function(v) Settings.AimBot = v if v then StartAimBot() else StopAimBot() end end)
+CreateDropdown(TabCombat, "Aim Part", {"Head", "HumanoidRootPart", "Torso"}, function(v) Settings.AimPart = v end)
+CreateSlider(TabCombat, "Smoothness", 1, 100, 15, function(v) Settings.AimSmoothness = v / 100 end)
+
+-- Visuals
+CreateToggle(TabVisuals, "ESP", Settings.ESP, function(v)
+    Settings.ESP = v
+    for plr, data in pairs(ESPObjects) do data.Billboard.Enabled = v end
+end)
+CreateToggle(TabVisuals, "Highlight", Settings.Highlight, function(v) Settings.Highlight = v ApplyHighlight() end)
+
+-- Movement
+CreateToggle(TabMovement, "Noclip", Settings.Noclip, function(v) Settings.Noclip = v if v then StartNoclip() else StopNoclip() end end)
+CreateToggle(TabMovement, "Fly", Settings.Fly, function(v) Settings.Fly = v if v then StartFly() else StopFly() end end)
+CreateToggle(TabMovement, "Speed", Settings.Speed, function(v) Settings.Speed = v ApplySpeed() end end)
+CreateToggle(TabMovement, "Inf Jump", Settings.InfJump, function(v) Settings.InfJump = v end)
+CreateSlider(TabMovement, "Speed Value", 16, 200, 50, function(v) Settings.SpeedValue = v if Settings.Speed then ApplySpeed() end end)
+
+-- Открыть первую вкладку
+for _, tab in pairs(Tabs) do tab.Frame.Visible = false end
+Tabs["Combat"].Frame.Visible = true
+Tabs["Combat"].Button.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+Tabs["Combat"].Button.TextColor3 = Color3.new(1,1,1)
+
+print("✅ Delta Cheat Menu loaded!")
